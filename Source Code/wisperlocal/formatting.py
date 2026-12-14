@@ -67,6 +67,30 @@ def format_text(
     return text
 
 
+def corrections(raw):
+    pairs = {}
+    for number, line in enumerate(raw.splitlines(), 1):
+        if line.strip():
+            before, _, after = line.partition("=>")
+            key = before.strip().casefold()
+            if not key or not after.strip() or key in pairs:
+                raise ValueError(f"Line {number}: enter a unique phrase => replacement.")
+            pairs[key] = after.strip()
+    return pairs
+
+
+def correct(text, raw):
+    if not text or not isinstance(raw, str) or not raw.strip():
+        return text
+    try:
+        pairs = corrections(raw)
+    except ValueError:
+        return text
+    alternatives = "|".join(re.escape(k) for k in sorted(pairs, key=len, reverse=True))
+    return re.sub(r"(?<!\w)(?:" + alternatives + r")(?!\w)",
+                  lambda m: pairs.get(m[0].casefold(), m[0]), text, flags=re.I)
+
+
 def format_with_config(text: str, config) -> str:
     """Apply formatting according to a Config object."""
     if not text or not config.get("format_enabled"):

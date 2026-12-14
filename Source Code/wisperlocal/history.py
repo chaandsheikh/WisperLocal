@@ -7,6 +7,8 @@ was lost when the clipboard got overwritten. Persisted as JSON in
 """
 
 import json
+import os
+import tempfile
 import threading
 import time
 
@@ -17,9 +19,11 @@ MAX_ENTRIES = 50
 
 class History:
     def __init__(self, path=None):
-        self.path = path or (config_dir() / "history.json")
+        from pathlib import Path
+        self.path = Path(path) if path else (config_dir() / "history.json")
         self._lock = threading.Lock()
         self._entries: list[dict] = []  # newest first: {"ts": epoch-seconds, "text": str}
+        self.save_error = False
         self._load()
 
     def _load(self) -> None:
@@ -37,9 +41,20 @@ class History:
 
     def _save_locked(self) -> None:
         try:
-            with open(self.path, "w", encoding="utf-8") as fh:
-                json.dump(self._entries, fh, ensure_ascii=False, indent=1)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as tmp:
+                staging = type(self.path)(tmp.name)
+            try:
+                with staging.open("w", encoding="utf-8") as fh:
+                    json.dump(self._entries, fh, ensure_ascii=False, indent=1)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(staging, self.path)
+                self.save_error = False
+            finally:
+                staging.unlink(missing_ok=True)
         except Exception as exc:
+            self.save_error = True
             print(f"[history] failed to save: {exc}")
 
     def add(self, text: str) -> None:

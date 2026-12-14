@@ -21,6 +21,7 @@ DEFAULTS = {
     "trailing_space": True,       # append a space after inserted text
     "play_sounds": True,          # beep on start/stop
     "vad_filter": True,           # voice-activity filter to trim silence
+    "corrections": "",
     "initial_prompt": "",         # bias vocabulary / spelling (e.g. product names)
     "min_record_ms": 250,         # ignore recordings shorter than this
     "launch_at_startup": False,   # start with Windows

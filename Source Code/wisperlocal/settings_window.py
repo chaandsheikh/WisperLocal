@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QKeySequenceEdit,
     QLabel,
-    QLineEdit,
+    QLineEdit, QInputDialog, QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -127,7 +127,13 @@ class SettingsWindow(QWidget):
 
         self.prompt_edit = QLineEdit(config.get("initial_prompt") or "")
         self.prompt_edit.setPlaceholderText("Optional: names/jargon to spell correctly")
-        form.addRow("Vocabulary hint", self.prompt_edit)
+        hints = QHBoxLayout()
+        hints.addWidget(self.prompt_edit)
+        self.rules = config.get("corrections") or ""
+        self.rules_button = QPushButton("Corrections…")
+        self.rules_button.clicked.connect(self._edit_rules)
+        hints.addWidget(self.rules_button)
+        form.addRow("Vocabulary hint", hints)
 
         self.cb_vad = QCheckBox("Trim silence (voice activity filter)")
         self.cb_vad.setChecked(bool(config.get("vad_filter")))
@@ -296,6 +302,25 @@ class SettingsWindow(QWidget):
     def _on_ai_done(self) -> None:
         self._set_ai_busy(False)
 
+    def _edit_rules(self):
+        from .formatting import corrections
+        pending = self.rules
+        while True:
+            pending, ok = QInputDialog.getMultiLineText(
+                self, "Personal corrections",
+                "One correction per line, for example study easy => StudyEasy\n"
+                "Matches whole phrases regardless of case. Save settings to apply.", pending)
+            if not ok:
+                return
+            try:
+                pairs = corrections(pending)
+            except ValueError as exc:
+                QMessageBox.warning(self, "Check corrections", str(exc))
+                continue
+            self.rules = pending.strip()
+            self.rules_button.setText(f"Corrections ({len(pairs)})…")
+            return
+
     def _on_save(self) -> None:
         combo = _seq_to_combo(self.hotkey_edit.keySequence())
         if not combo:
@@ -309,6 +334,7 @@ class SettingsWindow(QWidget):
             "hotkey": combo,
             "record_mode": self.mode_combo.currentData(),
             "output_mode": self.output_combo.currentData(),
+            "corrections": self.rules,
             "initial_prompt": self.prompt_edit.text().strip(),
             "vad_filter": self.cb_vad.isChecked(),
             "trailing_space": self.cb_space.isChecked(),

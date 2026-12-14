@@ -10,6 +10,7 @@ import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
+    QLineEdit, QMessageBox, QFileDialog,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -55,6 +56,12 @@ class HistoryWindow(QWidget):
         hint.setStyleSheet("color:#555;")
         root.addWidget(hint)
 
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search dictations…")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.refresh)
+        self.search.returnPressed.connect(self._copy_selected)
+        root.addWidget(self.search)
         self.listing = QListWidget()
         self.listing.currentRowChanged.connect(self._on_select)
         self.listing.itemDoubleClicked.connect(lambda _item: self._copy_selected())
@@ -72,6 +79,9 @@ class HistoryWindow(QWidget):
         self.status = QLabel("")
         self.status.setStyleSheet("color:#16A34A;")
         btn_row.addWidget(self.status, 1)
+        self.export = QPushButton("Export results…")
+        self.export.clicked.connect(self._export)
+        btn_row.addWidget(self.export)
         clear_btn = QPushButton("Clear history")
         clear_btn.clicked.connect(self._clear)
         btn_row.addWidget(clear_btn)
@@ -84,7 +94,10 @@ class HistoryWindow(QWidget):
 
     # --------------------------------------------------------------- actions
     def refresh(self) -> None:
-        self._entries = self.history.entries()
+        query = self.search.text().casefold().strip()
+        self._entries = [e for e in self.history.entries() if query in e["text"].casefold()]
+        self.copy_btn.setEnabled(bool(self._entries))
+        self.export.setEnabled(bool(self._entries))
         self.listing.clear()
         for entry in self._entries:
             self.listing.addItem(QListWidgetItem(_item_label(entry)))
@@ -93,7 +106,7 @@ class HistoryWindow(QWidget):
         if self._entries:
             self.listing.setCurrentRow(0)
         else:
-            self.preview.setPlaceholderText("No transcriptions yet — dictate something first.")
+            self.preview.setPlaceholderText("No matches" if query else "No transcriptions yet — dictate something first.")
 
     def show_and_raise(self) -> None:
         self.refresh()
@@ -114,6 +127,22 @@ class HistoryWindow(QWidget):
         QGuiApplication.clipboard().setText(self._entries[row]["text"])
         self.status.setText("✓ Copied — press Ctrl+V where you need it.")
 
+    def _export(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Export visible dictations", "Dictations.txt", "Text (*.txt)")
+        if path:
+            from PySide6.QtCore import QSaveFile, QIODevice
+            output = QSaveFile(path)
+            data = "\n\n".join(e["text"] for e in reversed(self._entries)).encode("utf-8")
+            if not output.open(QIODevice.WriteOnly) or output.write(data) != len(data) or not output.commit():
+                QMessageBox.warning(self, "Export failed", output.errorString())
+            else:
+                self.status.setText("Exported")
+
     def _clear(self) -> None:
+        if QMessageBox.question(self, "Clear all history?", "Delete all dictations, including hidden results?",
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
         self.history.clear()
+        if self.history.save_error:
+            QMessageBox.warning(self, "History", "The saved history could not be cleared on disk.")
         self.refresh()

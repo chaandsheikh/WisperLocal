@@ -261,6 +261,7 @@ class Controller(QObject):
                 except enhancer.EnhancerError as exc:
                     self.info.emit(f"Enhance skipped: {exc}")
 
+            text = formatting.correct(text, self.config.get("corrections"))
             if text:
                 # Record BEFORE delivering so the text is recoverable from the
                 # history window even if the paste itself goes wrong.
@@ -273,7 +274,7 @@ class Controller(QObject):
                 )
                 if self.config.get("save_transcripts"):
                     save_transcript(text)
-                self.info.emit(f"Inserted: {text[:80]}")
+                self.info.emit("Inserted. History could not be saved." if self.history.save_error else "Dictation inserted.")
                 if self.config.get("play_sounds"):
                     sounds.done()
             else:
