@@ -3,7 +3,7 @@
 All notable changes to WisperLocal are documented here.
 This project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## [0.7.0] - 2026-12-14
 
 - Import audio or video recordings up to one hour and export plain text or timed SRT subtitles offline after model setup. Imports stay out of dictation history and the clipboard.
 - Choose Distil Large v3.5, Distil Small or Distil Medium for English. Improved handling of English-only models and incomplete downloads.

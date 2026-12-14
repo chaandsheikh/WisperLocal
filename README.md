@@ -51,10 +51,12 @@ It's **free and unlimited** — no accounts, no subscriptions, no telemetry, no 
 
 <p align="center">
   <a href="https://tools.dubnext.com/tools/whisper-local"><img src="https://img.shields.io/badge/Download%20from-tools.dubnext.com-7C3AED?style=for-the-badge&logo=windows&logoColor=white" alt="Download WisperLocal from tools.dubnext.com"></a>
-  <a href="https://tools.dubnext.com/download/WisperLocal-Setup-0.6.4.exe"><img src="https://img.shields.io/badge/Direct%20download-WisperLocal--Setup.exe-2563EB?style=for-the-badge&logo=windows&logoColor=white" alt="Direct download WisperLocal installer"></a>
+  <a href="https://tools.dubnext.com/download/WisperLocal-Setup-0.7.0.exe"><img src="https://img.shields.io/badge/Direct%20download-WisperLocal--Setup.exe-2563EB?style=for-the-badge&logo=windows&logoColor=white" alt="Direct download WisperLocal installer"></a>
 </p>
 
-Get **`WisperLocal-Setup.exe`** from **[tools.dubnext.com](https://tools.dubnext.com/tools/whisper-local)** or [download it directly](https://tools.dubnext.com/download/WisperLocal-Setup-0.6.4.exe) and run it — it's a **per-user installer, no admin required**. A 🎙️ icon then appears in your system tray. (Optional AI enhancement needs nothing extra — the model downloads itself on first use.)
+Windows installer SHA-256: `055dbda201afbfa472dbb128dc9091e8dfa125c98ab41669797b3a22beb06977`
+
+Get **`WisperLocal-Setup.exe`** from **[tools.dubnext.com](https://tools.dubnext.com/tools/whisper-local)** or [download it directly](https://tools.dubnext.com/download/WisperLocal-Setup-0.7.0.exe) and run it — it's a **per-user installer, no admin required**. A 🎙️ icon then appears in your system tray. (Optional AI enhancement needs nothing extra — the model downloads itself on first use.)
 
 > **Requirements:** Windows 10 or 11 · a microphone. Whisper models download automatically the first time you use them.
 >
