@@ -28,8 +28,9 @@ def is_cached(name: str) -> bool:
     try:
         from faster_whisper import download_model
 
-        download_model(name, local_files_only=True)
-        return True
+        path = download_model(name, local_files_only=True)
+        return all(os.path.isfile(os.path.join(path, f)) and os.path.getsize(os.path.join(path, f)) > 0
+                   for f in ("model.bin", "config.json", "tokenizer.json"))
     except Exception:
         return False
 

@@ -8,7 +8,7 @@ import time
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
-    QFrame,
+    QFileDialog, QFrame,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
@@ -25,7 +25,8 @@ MODEL_PRESETS = [
     ("Fast — tiny", "tiny.en"),
     ("Balanced — small (recommended)", "small.en"),
     ("Accurate — medium", "medium.en"),
-    ("Most accurate — large-v3 turbo", "large-v3-turbo"),
+    ("English — Distil Large v3.5", "distil-large-v3.5"),
+    ("Multilingual — Large v3 Turbo", "large-v3-turbo"),
 ]
 
 TEST_SECONDS = 4
@@ -56,7 +57,20 @@ class MainWindow(QWidget):
         self.settings_window: SettingsWindow | None = None
 
         self.setWindowTitle("WisperLocal")
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(570)
+        self.setObjectName("dictationHome")
+        self.setStyleSheet("""
+            QWidget#dictationHome {background:#f5f8fe; color:#152741;}
+            #dictationHome QLabel {color:#1c3351; font:14px 'Segoe UI';}
+            #dictationHome QPushButton, #dictationHome QComboBox, #dictationHome QPlainTextEdit {
+                background:white; color:#173054; border:1px solid #cbd9ea; padding:9px 13px;
+                border-radius:8px; font:14px 'Segoe UI';}
+            #dictationHome QPushButton:hover {background:#e5edfc;}
+            #dictationHome QPushButton:disabled {color:#708198; background:#edf0f7;}
+            #dictationHome QPushButton#exportAudio:enabled {background:#2155bf; color:white; border-color:#2155bf;}
+            #dictationHome QComboBox QAbstractItemView {background:white;color:#16304d;selection-background-color:#2155bf;selection-color:white;}
+            #dictationHome QPlainTextEdit:focus, #dictationHome QPushButton:focus {border:1px solid #336de2;}
+        """)
 
         root = QVBoxLayout(self)
         root.setSpacing(12)
@@ -64,7 +78,13 @@ class MainWindow(QWidget):
 
         title = QLabel("WisperLocal")
         title.setStyleSheet("font-size: 22px; font-weight: 700;")
-        root.addWidget(title)
+        heading = QHBoxLayout()
+        heading.addWidget(title)
+        heading.addStretch()
+        local = QLabel("ON-DEVICE SPEECH")
+        local.setStyleSheet("color:#2655af; font: bold 11px 'Segoe UI'; letter-spacing:1px;")
+        heading.addWidget(local)
+        root.addLayout(heading)
 
         self.welcome = QLabel(
             "👋 Welcome! Pick a model, run a quick test, then press your hotkey "
@@ -75,7 +95,7 @@ class MainWindow(QWidget):
         root.addWidget(self.welcome)
 
         self.status_label = QLabel()
-        self.status_label.setStyleSheet("font-size: 13px;")
+        self.status_label.setStyleSheet("color:#174864;background:#deeffb;padding:12px;border-radius:8px;font-size:14px;")
         root.addWidget(self.status_label)
 
         self.howto = QLabel()
@@ -99,6 +119,11 @@ class MainWindow(QWidget):
         self.test_btn = QPushButton("🎤  Test my system")
         self.test_btn.clicked.connect(self._start_test)
         test_row.addWidget(self.test_btn)
+        self.file_btn = QPushButton("Transcribe file…")
+        self.file_btn.setObjectName("exportAudio")
+        self.file_btn.setToolTip("Save local audio or video as SRT subtitles or a text transcript. Up to 60 minutes.")
+        self.file_btn.clicked.connect(self._import_audio)
+        test_row.addWidget(self.file_btn)
         self.test_status = QLabel("")
         self.test_status.setWordWrap(True)
         test_row.addWidget(self.test_status, 1)
@@ -242,6 +267,7 @@ class MainWindow(QWidget):
             self.test_status.setText("Model is still preparing — wait until the status shows 'Ready'.")
             return
         self.test_btn.setEnabled(False)
+        self.file_btn.setEnabled(False)
         self.test_status.setStyleSheet("color:#555;")
         threading.Thread(target=self._test_worker, daemon=True).start()
 
@@ -259,7 +285,7 @@ class MainWindow(QWidget):
                 language=self.controller.current_language(),
                 vad_filter=self.config.get("vad_filter"),
             )
-            text = formatting.format_with_config(text, self.config)
+            text = formatting.correct(formatting.format_with_config(text, self.config), self.config.get("corrections"))
             if text:
                 self._sigTestResult.emit(f'✓ It works! Heard: "{text}"', True)
             else:
@@ -269,12 +295,49 @@ class MainWindow(QWidget):
         finally:
             self._sigTestDone.emit()
 
+    def _import_audio(self):
+        if not self.controller.model_ready:
+            self.test_status.setText("Wait for the model to finish loading.")
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "Choose a recording", "",
+            "Audio and video (*.wav *.mp3 *.m4a *.flac *.ogg *.opus *.mp4 *.mkv *.webm)")
+        if not path:
+            return
+        from pathlib import Path
+        target, kind = QFileDialog.getSaveFileName(self, "Export transcript",
+            str(Path(path).with_suffix("")), "Subtitles (*.srt);;Plain text (*.txt)")
+        if not target:
+            return
+        if not target.lower().endswith((".srt", ".txt")):
+            target += ".srt" if "srt" in kind else ".txt"
+            if Path(target).exists():
+                self.test_status.setText("File exists. Choose a different name.")
+                return
+        self.test_btn.setEnabled(False)
+        self.file_btn.setEnabled(False)
+        self.model_combo.setEnabled(False)
+        self.test_status.setText("Transcribing locally…")
+        threading.Thread(target=self._export_audio, args=(path, target), daemon=True).start()
+
+    def _export_audio(self, path, target):
+        from .recording import export_recording
+        try:
+            count = export_recording(self.controller.transcriber, path, target,
+                                     self.controller.current_language(), self.config.get("corrections"))
+            self._sigTestResult.emit(f"Saved {count} segments." if count else "No speech detected.", bool(count))
+        except Exception as exc:
+            self._sigTestResult.emit(f"Export failed: {str(exc)[:160]}", False)
+        finally:
+            self._sigTestDone.emit()
+
     def _on_test_result(self, message: str, ok: bool):
         self.test_status.setStyleSheet("color:#16A34A;" if ok else "color:#DC2626;")
         self.test_status.setText(message)
 
     def _on_test_done(self):
         self.test_btn.setEnabled(True)
+        self.file_btn.setEnabled(True)
+        self.model_combo.setEnabled(True)
 
     # ------------------------------------------------------------------ close
     def closeEvent(self, event):

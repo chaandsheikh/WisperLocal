@@ -1,5 +1,5 @@
 # WisperLocal dependencies
-faster-whisper>=1.0.0     # Whisper transcription engine (CTranslate2 backend)
+faster-whisper>=1.2.1     # Whisper transcription engine (CTranslate2 backend)
 sounddevice>=0.4.6        # Microphone capture
 numpy>=1.24,<3            # Audio buffers
 pynput>=1.7.6             # Global hotkey listener + synthetic Ctrl+V

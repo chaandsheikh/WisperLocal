@@ -14,7 +14,7 @@ from .audio import Recorder
 from .history import History
 from .hotkey import HotkeyManager
 from .output import deliver, save_transcript
-from .transcriber import Transcriber
+from .transcriber import Transcriber, english_only
 
 
 class Controller(QObject):
@@ -200,7 +200,7 @@ class Controller(QObject):
     def current_language(self):
         """Language code to pass to Whisper, or None for auto-detect."""
         model = self.config.get("model")
-        if model.endswith(".en"):
+        if english_only(model):
             return "en"
         lang = self.config.get("language")
         return None if lang in (None, "", "auto") else lang

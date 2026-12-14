@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import enhancer, startup
-from .transcriber import MODEL_CHOICES, cuda_available
+from .transcriber import MODEL_CHOICES, cuda_available, english_only
 
 DEVICE_CHOICES = [("CPU", "cpu"), ("GPU (CUDA)", "cuda"), ("Auto", "auto")]
 RECORD_MODES = [("Toggle (press to start, press to stop)", "toggle"),
@@ -194,7 +194,7 @@ class SettingsWindow(QWidget):
 
     def _on_model_changed(self) -> None:
         model = self.model_combo.currentData()
-        is_english_only = bool(model) and model.endswith(".en")
+        is_english_only = english_only(model)
         self.lang_combo.setEnabled(not is_english_only)
         self.lang_combo.setToolTip(
             "English-only model: language is fixed to English." if is_english_only else ""

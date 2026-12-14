@@ -20,10 +20,17 @@ MODEL_CHOICES = [
     ("Small (multilingual)", "small"),
     ("Medium (English)", "medium.en"),
     ("Medium (multilingual)", "medium"),
-    ("Large v3 (most accurate)", "large-v3"),
+    ("Distil Large v3.5 (English)", "distil-large-v3.5"),
+    ("Distil Small (English, low memory)", "distil-small.en"),
+    ("Distil Medium (English)", "distil-medium.en"),
+    ("Large v3 (multilingual)", "large-v3"),
     ("Large v3 Turbo (fast + accurate)", "large-v3-turbo"),
     ("Distil Large v3 (English, fast)", "distil-large-v3"),
 ]
+
+
+def english_only(name):
+    return bool(name) and (name.endswith(".en") or name.startswith("distil-"))
 
 
 def cuda_available() -> bool:
@@ -109,9 +116,11 @@ class Transcriber:
     ) -> str:
         if audio is None or len(audio) == 0:
             return ""
-        self.load()
         with self._lock:
+            self.load()
             model = self._model
+            if english_only(self.model_name):
+                language = "en"
         segments, _info = model.transcribe(
             audio,
             language=language,
