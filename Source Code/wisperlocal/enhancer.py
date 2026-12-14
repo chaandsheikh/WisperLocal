@@ -11,6 +11,7 @@ is verified to contain exactly the words of the input (see
 ``_keep_only_transcription``), and anything the model adds is discarded.
 """
 
+import atexit
 import os
 import re
 import threading
@@ -91,6 +92,20 @@ _loaded_path = None
 _loaded_llm = None
 
 
+def _close_cached_model():
+    """Release native resources before Python clears the llama.cpp bindings."""
+    global _loaded_llm, _loaded_path
+    # A daemon thread may still be using the model during shutdown.
+    if not _model_lock.acquire(blocking=False):
+        return
+    try:
+        model, _loaded_llm, _loaded_path = _loaded_llm, None, None
+        if model is not None:
+            model.close()
+    finally:
+        _model_lock.release()
+
+
 # Memoized GGUF paths: once a model file is confirmed on disk, skip the
 # hf_hub cache scan on every subsequent dictation.
 _path_cache: dict[str, str] = {}
@@ -163,6 +178,8 @@ def _load(spec: ModelSpec):
     _loaded_llm = None
     _loaded_path = path
     _loaded_llm = llm
+    atexit.unregister(_close_cached_model)
+    atexit.register(_close_cached_model)
     return llm
 
 

@@ -3,6 +3,13 @@
 All notable changes to WisperLocal are documented here.
 This project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Import audio or video recordings up to one hour and export plain text or timed SRT subtitles offline after model setup. Imports stay out of dictation history and the clipboard.
+- Choose Distil Large v3.5, Distil Small or Distil Medium for English. Improved handling of English-only models and incomplete downloads.
+- Search dictation history, export matching entries and set personal text corrections. History writes preserve the existing file if saving fails.
+- Updated the main window and added cleanup for the optional local writing model on exit.
+
 ## [0.6.4] - 2026-07-18
 ### Added
 - **Transcription history (`Ctrl+Alt+V`)**: every dictation is now saved to a rolling 50-entry history (`%APPDATA%\WisperLocal\history.json`) — recorded *before* pasting, so text survives even a failed paste. Press `Ctrl+Alt+V` (configurable via `history_hotkey`) or use the tray menu to open a viewer that previews past transcriptions and copies any of them back to the clipboard.
